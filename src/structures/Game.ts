@@ -1,20 +1,49 @@
 import { PrefixTree } from "./PrefixTree";
 import { VALID_WORD_DICTIONARY } from "../data/dictionary";
-import { DICE, NUMBER_OF_DICE, REQUIRED_TOP_WORDS, SIDES_PER_DICE } from "../constants";
+import { API_VERSION, DICE, MILLISECONDS_IN_A_DAY, NUMBER_OF_DICE, ORIGINAL_DATE, REQUIRED_TOP_WORDS, SIDES_PER_DICE } from "../constants";
 import { Hint, Tile, Word } from "../types/types";
 
 export class Game {
     private tree: PrefixTree;
+    apiVersion!: number;
+    puzzleDate!: string;
+    puzzleCount!: number;
     board!: Tile[];
     validWords!: Word[];
-    topWords!: Map<number, Hint[]>;
+    maxPossibleScore!: number;
+    minTopWordValue!: number;
 
     constructor() {
+        this.apiVersion = API_VERSION;
+
         // Populate prefix tree with dictionary words
         this.tree = new PrefixTree();
         VALID_WORD_DICTIONARY.forEach(word => this.tree.insertString(word));
 
+        // Populate date info
+        this.puzzleDate = new Date().toLocaleDateString('en-AU', { timeZone: 'Australia/Melbourne' });
+        this.puzzleCount = this.getDaysSinceOrigin();
+
         this.createNewGame();
+    }
+
+    // Determine the number of days between today and the first Cheatle game
+    private getDaysSinceOrigin() {
+        const today = this.puzzleDate;
+        const origin = new Date(ORIGINAL_DATE).toLocaleDateString('en-AU', { timeZone: 'Australia/Melbourne' });
+
+        function parseAUDateToTimestamp(dateString: string) {
+            const [day, month, year] = dateString.split('/').map(Number);
+            
+            return Date.UTC(year, month - 1, day); // -1 as JS months are indexed
+        };
+
+        const todayTimestamp = parseAUDateToTimestamp(today);
+        const originTimestamp = parseAUDateToTimestamp(origin);
+
+        const daysDifference = (todayTimestamp - originTimestamp) / MILLISECONDS_IN_A_DAY;
+
+        return daysDifference;
     }
 
     private createRandomBoard(): Tile[] {
@@ -35,7 +64,7 @@ export class Game {
     };
 
     // TODO: write own quickSelect and compare to heap as potentially much better
-    private findTopWords(): Map<number, Hint[]> {
+    private findTopWords(): { maxPossibleScore: number, minTopWordValue: number } {
         function quickSelectByIndex(words: Word[], k: number): number {
             let left = 0
             let right = words.length - 1;
@@ -72,31 +101,45 @@ export class Game {
             }
         }
 
-        const fifthLargestScore = quickSelectByIndex(this.validWords, REQUIRED_TOP_WORDS - 1);
-        const highestScoringWords = this.validWords.filter((word) => word.value >= fifthLargestScore);
+        const minTopWordValue = quickSelectByIndex(this.validWords, REQUIRED_TOP_WORDS - 1);
+        const highestScoringWords = this.validWords.filter((word) => word.value >= minTopWordValue);
         const sortedHighestScoringWords = highestScoringWords.sort((a, b) => b.value - a.value);
-        const topWordsByValue = new Map<number, Hint[]>();
+        const maxPossibleScore = sortedHighestScoringWords.slice(0, 5).reduce((total, word) => total + word.value, 0);
 
-        for (let i = 0; i < sortedHighestScoringWords.length; i++) {
-            const word = { ...sortedHighestScoringWords[i], revealedText: "", isGuessed: false };
-
-            const existing = topWordsByValue.get(word.value) ?? [];
-            topWordsByValue.set(word.value, [...existing, word]);
-        };
-
-        return topWordsByValue;
+        return { maxPossibleScore, minTopWordValue };
     };
 
     createNewGame() {
         this.board = this.createRandomBoard();
         this.validWords = this.tree.findValidWords(this.board);
-        this.topWords = this.findTopWords();
+        (
+            { 
+                maxPossibleScore: this.maxPossibleScore, 
+                minTopWordValue: this.minTopWordValue 
+            } = this.findTopWords()
+        );
 
         if (process.env.NODE_ENV === "development") {
+            console.log("API VERSION:", this.apiVersion);
+            console.log("Puzzle #", this.puzzleCount, "on", this.puzzleDate);
+            console.log("Top words have a value of at least", this.minTopWordValue);
+            console.log("Max score:", this.maxPossibleScore);
+            console.log("---------------------------------");
             console.log(this.validWords);
             console.log("---------------------------------");
-            console.log(this.topWords);
         }
+    };
+
+    getApiVersion() {
+        return this.apiVersion;
+    };
+
+    getPuzzleDate() {
+        return this.puzzleDate;
+    };
+
+    getPuzzleCount() {
+        return this.puzzleCount;
     };
 
     getBoard() {
@@ -107,7 +150,11 @@ export class Game {
         return this.validWords;
     };
 
-    getTopWords() {
-        return this.topWords;
+    getMaxPossibleScore() {
+        return this.maxPossibleScore;
+    };
+
+    getMinTopWordValue() {
+        return this.minTopWordValue;
     };
 };

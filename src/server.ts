@@ -63,9 +63,13 @@ app.use('/cheatle-api', statsMiddleware);
 
 app.get('/cheatle-api', (req: Request, res: Response) => {
     res.json({
+        "apiVersion": cheatle.getApiVersion(),
+        "puzzleDate": cheatle.getPuzzleDate(),
+        "puzzleCount": cheatle.getPuzzleCount(),
         "board": cheatle.getBoard(),
         "validWords": cheatle.getValidWords(),
-        "topWords": Object.fromEntries(cheatle.getTopWords()),
+        "maxPossibleScore": cheatle.getMaxPossibleScore(),
+        "minTopWordValue": cheatle.getMinTopWordValue(),
     });
 });
 
