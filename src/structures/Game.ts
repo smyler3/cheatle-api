@@ -1,9 +1,11 @@
 import { PrefixTree } from "./PrefixTree";
 import { VALID_WORD_DICTIONARY } from "../data/dictionary";
 import { API_VERSION, DICE, MILLISECONDS_IN_A_DAY, NUMBER_OF_DICE, ORIGINAL_DATE, REQUIRED_TOP_WORDS, SIDES_PER_DICE } from "../constants";
-import { Hint, Tile, Word } from "../types/types";
+import { Tile, Word } from "../types/types";
+import { Mulberry32 } from "./Mulberry32";
 
 export class Game {
+    private mulberry: Mulberry32;
     private tree: PrefixTree;
     apiVersion!: number;
     puzzleDate!: string;
@@ -23,6 +25,9 @@ export class Game {
         // Populate date info
         this.puzzleDate = new Date().toLocaleDateString('en-AU', { timeZone: 'Australia/Melbourne' });
         this.puzzleCount = this.getDaysSinceOrigin();
+
+        // Seed PRNG with the date to create repeatable board each day
+        this.mulberry = new Mulberry32(this.puzzleDate);
 
         this.createNewGame();
     }
@@ -51,13 +56,13 @@ export class Game {
 
         for (let i = 0; i < NUMBER_OF_DICE; i += 1) {
             const maxIndex = NUMBER_OF_DICE - 1 - i;
-            const randomIndex = Math.floor(Math.random() * maxIndex);
+            const randomIndex = Math.floor(this.mulberry.random() * maxIndex);
 
             [rolledDice[randomIndex], rolledDice[maxIndex]] = [rolledDice[maxIndex], rolledDice[randomIndex]];
         };
 
         const board = rolledDice.map((die) => {
-            return die[Math.floor(Math.random() * SIDES_PER_DICE)]
+            return die[Math.floor(this.mulberry.random() * SIDES_PER_DICE)]
         });
     
         return board;
@@ -65,7 +70,7 @@ export class Game {
 
     // TODO: write own quickSelect and compare to heap as potentially much better
     private findTopWords(): { maxPossibleScore: number, minTopWordValue: number } {
-        function quickSelectByIndex(words: Word[], k: number): number {
+        function quickSelectByIndex(words: Word[], k: number, mulberry: Mulberry32): number {
             let left = 0
             let right = words.length - 1;
 
@@ -74,7 +79,7 @@ export class Game {
                     return words[left].value;
                 }
 
-                const pivotIndex = left + Math.floor(Math.random() * (right - left + 1));
+                const pivotIndex = left + Math.floor(mulberry.random() * (right - left + 1));
                 const pivot = words[pivotIndex].value;
 
                 [words[pivotIndex], words[right]] = [words[right], words[pivotIndex]];
@@ -101,7 +106,7 @@ export class Game {
             }
         }
 
-        const minTopWordValue = quickSelectByIndex(this.validWords, REQUIRED_TOP_WORDS - 1);
+        const minTopWordValue = quickSelectByIndex(this.validWords, REQUIRED_TOP_WORDS - 1, this.mulberry);
         const highestScoringWords = this.validWords.filter((word) => word.value >= minTopWordValue);
         const sortedHighestScoringWords = highestScoringWords.sort((a, b) => b.value - a.value);
         const maxPossibleScore = sortedHighestScoringWords.slice(0, 5).reduce((total, word) => total + word.value, 0);

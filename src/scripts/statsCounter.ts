@@ -43,10 +43,9 @@ export function flushDailyStats() {
     };
 
     const dateTime = new Date()
-        .toISOString()
+        .toLocaleString('sv-SE', { timeZone: 'Australia/Melbourne' })
         .replace(/:/g, "-")
-        .replace("T", "-")
-        .split(".")[0];
+        .replace(" ", "-");
 
     existingData[dateTime] = { gets: stats.gets, pushes: stats.pushes };
 
