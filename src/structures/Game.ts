@@ -5,11 +5,11 @@ import { Tile, Word } from "../types/types";
 import { Mulberry32 } from "./Mulberry32";
 
 export class Game {
-    private mulberry: Mulberry32;
     private tree: PrefixTree;
     apiVersion!: number;
     puzzleDate!: string;
     puzzleCount!: number;
+    mulberry!: Mulberry32;
     board!: Tile[];
     validWords!: Word[];
     maxPossibleScore!: number;
@@ -21,13 +21,6 @@ export class Game {
         // Populate prefix tree with dictionary words
         this.tree = new PrefixTree();
         VALID_WORD_DICTIONARY.forEach(word => this.tree.insertString(word));
-
-        // Populate date info
-        this.puzzleDate = new Date().toLocaleDateString('en-AU', { timeZone: 'Australia/Melbourne' });
-        this.puzzleCount = this.getDaysSinceOrigin();
-
-        // Seed PRNG with the date to create repeatable board each day
-        this.mulberry = new Mulberry32(this.puzzleDate);
 
         this.createNewGame();
     }
@@ -115,6 +108,16 @@ export class Game {
     };
 
     createNewGame() {
+        // No spoilers while developing ;)
+        const seedSalt = process.env.NODE_ENV === "development" ? "testing" : "";
+
+        // Populate date info
+        this.puzzleDate = new Date().toLocaleDateString('en-AU', { timeZone: 'Australia/Melbourne' });
+        this.puzzleCount = this.getDaysSinceOrigin();
+
+        // Seed PRNG with the date to create repeatable board each day
+        this.mulberry = new Mulberry32(this.puzzleDate + seedSalt);
+        
         this.board = this.createRandomBoard();
         this.validWords = this.tree.findValidWords(this.board);
         (
