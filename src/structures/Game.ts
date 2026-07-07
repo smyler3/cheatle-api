@@ -54,7 +54,7 @@ export class Game {
             ]
         }
         
-        const rolledDice = DICE;
+        const rolledDice = [...DICE];
 
         for (let i = 0; i < NUMBER_OF_DICE; i += 1) {
             const maxIndex = NUMBER_OF_DICE - 1 - i;
