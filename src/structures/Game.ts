@@ -1,6 +1,6 @@
 import { PrefixTree } from "./PrefixTree";
 import { VALID_WORD_DICTIONARY } from "../data/dictionary";
-import { API_VERSION, DICE, MILLISECONDS_IN_A_DAY, NUMBER_OF_DICE, ORIGINAL_DATE, REQUIRED_TOP_WORDS, SIDES_PER_DICE } from "../constants";
+import { API_VERSION, DICE, MILLISECONDS_IN_A_DAY, NUMBER_OF_DICE, ORIGINAL_DATE, REQUIRED_TOP_WORDS, SIDES_PER_DICE, TILES } from "../constants";
 import { Tile, Word } from "../types/types";
 import { Mulberry32 } from "./Mulberry32";
 
@@ -45,6 +45,15 @@ export class Game {
     }
 
     private createRandomBoard(): Tile[] {
+        if (this.puzzleDate === "21/07/2026") {
+            return [
+                TILES.H, TILES.Y, TILES.P, TILES.B,
+                TILES.A, TILES.P, TILES.T, TILES.I,
+                TILES.D, TILES.H, TILES.E, TILES.R,
+                TILES.A, TILES.S, TILES.C, TILES.D,
+            ]
+        }
+        
         const rolledDice = DICE;
 
         for (let i = 0; i < NUMBER_OF_DICE; i += 1) {
